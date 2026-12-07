@@ -12,7 +12,7 @@ const STREAM_LABELS = {
 
 const TRACK_LABELS = { law: 'Law', tech: 'Technology & Engineering', business: 'Business' };
 
-/** Cap programs sent to K2 — large prompts slow K2-Think and can cause Vercel 504 timeouts */
+/** Cap programs sent upstream — large prompts slow K2 Horizon and can hit the function timeout. */
 const K2_INITIAL_MATCH_LIMIT = 8;
 
 const UNI_ALIASES = {
