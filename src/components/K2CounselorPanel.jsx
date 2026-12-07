@@ -102,7 +102,7 @@ export default function K2CounselorPanel({ studentProfile, matchingResults, reso
       setStreamingText('');
     } catch (err) {
       if (err.name !== 'AbortError') {
-        setError(err.message || 'Could not reach K2. Deploy on Vercel with K2_API_KEY, or run `vercel dev` locally.');
+        setError(err.message || 'Could not reach the AI service. Please try again.');
       }
     } finally {
       setIsStreaming(false);
@@ -160,7 +160,7 @@ export default function K2CounselorPanel({ studentProfile, matchingResults, reso
         }}
       >
         <span style={{ fontSize: '1.1rem' }}>✦</span>
-        Explain my matches with K2 Think
+        Explain my matches with K2 Horizon
       </button>
     );
   }
@@ -187,7 +187,7 @@ export default function K2CounselorPanel({ studentProfile, matchingResults, reso
       >
         <div>
           <span style={{ fontSize: '0.7rem', fontWeight: '700', color: '#38bdf8', letterSpacing: '0.08em' }}>
-            K2 THINK V2 COUNSELOR
+            K2 HORIZON COUNSELOR
           </span>
           <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: '#94a3b8' }}>
             Verified contacts shown below. AI explains your matches — it will not invent phone numbers.
@@ -281,6 +281,7 @@ export default function K2CounselorPanel({ studentProfile, matchingResults, reso
 
         {error && (
           <p
+            role="alert"
             style={{
               margin: 0,
               padding: '10px',

@@ -638,7 +638,7 @@ export default function App() {
                 }}
               />
               <span style={{ fontSize: '0.85rem', color: '#cbd5e1', fontWeight: '500' }}>
-                K2 Think V2 Processing Engine:{' '}
+                K2 Horizon Processing Engine:{' '}
                 <strong style={{ color: '#10b981' }}>Online</strong>
               </span>
             </div>

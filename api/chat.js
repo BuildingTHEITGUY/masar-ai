@@ -1,22 +1,28 @@
 import { persistStudentRecord } from '../lib/supabaseStudent.js';
+import {
+    MISSING_API_KEY_BODY,
+    createUpstreamTimeout,
+    publicFetchFailure,
+    publicUpstreamError,
+    resolveIfmConfig,
+    sanitizeChatMessages,
+} from '../lib/ifmChat.js';
 import { sanitizeK2Final } from '../src/lib/sanitizeK2Output.js';
 import { buildEnglishProficiencyK2Instruction } from '../src/lib/englishProficiency.js';
 
 export const config = {
     runtime: 'edge',
+    maxDuration: 60,
 };
 
-function parseK2ApiKey(raw) {
-    let key = (raw || '').trim();
-    if (key.toLowerCase().startsWith('bearer ')) key = key.slice(7).trim();
-    if (key.startsWith('{') && key.endsWith('}')) key = key.slice(1, -1).trim();
-    if (
-        (key.startsWith('"') && key.endsWith('"')) ||
-        (key.startsWith("'") && key.endsWith("'"))
-    ) {
-        key = key.slice(1, -1).trim();
-    }
-    return key;
+function jsonResponse(status, body) {
+    return new Response(JSON.stringify(body), {
+        status,
+        headers: {
+            'Content-Type': 'application/json',
+            'Cache-Control': 'no-store',
+        },
+    });
 }
 
 function formatScore(value, suffix = '%') {
@@ -318,7 +324,7 @@ function buildResendHtml(profile, roadmapMarkdown) {
 </td></tr>
 <tr><td style="padding:24px;">
 <p style="margin:0 0 16px;color:#e2e8f0;font-size:1rem;">${greeting}</p>
-<p style="margin:0 0 20px;color:#94a3b8;font-size:0.9rem;line-height:1.55;">Below is your personalized UAE university pathway evaluation from K2 Think V2.</p>
+<p style="margin:0 0 20px;color:#94a3b8;font-size:0.9rem;line-height:1.55;">Below is your personalized UAE university pathway evaluation from K2 Horizon.</p>
 ${summary}
 <div style="background:#131a26;border:1px solid #334155;border-radius:8px;padding:18px;">${body}</div>
 <p style="margin:24px 0 0;color:#64748b;font-size:0.78rem;">Built in the UAE 🇦🇪 · Verify all deadlines on official university sites.</p>
@@ -393,19 +399,76 @@ function createCapturingStream(sourceBody, profile) {
             extractContentFromSseChunk(parts.join('\n') + '\n', accumulator);
         },
         async flush() {
-            if (sseCarry) extractContentFromSseChunk(sseCarry, accumulator);
-            const cleaned = sanitizeK2Final(accumulator.value);
-            if (!cleaned?.trim() && accumulator.value?.trim()) {
-                console.warn(
-                    '[Masar] Sanitizer emptied K2 output — raw length:',
-                    accumulator.value.length
-                );
+            try {
+                if (sseCarry) extractContentFromSseChunk(sseCarry, accumulator);
+                const cleaned = sanitizeK2Final(accumulator.value);
+                if (!cleaned?.trim() && accumulator.value?.trim()) {
+                    console.warn(
+                        '[Masar] Sanitizer emptied model output — raw length:',
+                        accumulator.value.length
+                    );
+                }
+                await runPostStreamWorkers(profile, cleaned);
+            } catch (error) {
+                console.error('[Masar] post-stream worker failed', error?.name || 'Error');
             }
-            await runPostStreamWorkers(profile, cleaned);
         },
     });
 
     return sourceBody.pipeThrough(transformer);
+}
+
+const TIMEOUT_SSE = `data: ${JSON.stringify({
+    error: { message: 'The AI service took too long to respond. Please try again.' },
+})}\n\n`;
+
+function bindUpstreamTimeout(source, timeout) {
+    const reader = source.getReader();
+    const encoder = new TextEncoder();
+    const enqueueTimeout = (controller) => {
+        controller.enqueue(encoder.encode(TIMEOUT_SSE));
+        timeout.cancel();
+        controller.close();
+    };
+
+    return new ReadableStream({
+        async pull(controller) {
+            if (timeout.signal.aborted) {
+                enqueueTimeout(controller);
+                return;
+            }
+            try {
+                const { done, value } = await reader.read();
+                if (done) {
+                    timeout.cancel();
+                    controller.close();
+                    return;
+                }
+                controller.enqueue(value);
+            } catch {
+                if (timeout.signal.aborted) {
+                    enqueueTimeout(controller);
+                    return;
+                }
+                timeout.cancel();
+                controller.enqueue(
+                    encoder.encode(
+                        `data: ${JSON.stringify({
+                            error: {
+                                message:
+                                    'The connection to the AI service dropped before the answer finished. Please try again.',
+                            },
+                        })}\n\n`
+                    )
+                );
+                controller.close();
+            }
+        },
+        cancel(reason) {
+            timeout.cancel();
+            return reader.cancel(reason);
+        },
+    });
 }
 
 export default async function handler(req) {
@@ -413,23 +476,25 @@ export default async function handler(req) {
         return new Response('Method Not Allowed', { status: 405 });
     }
 
+    let timeout;
     try {
         const incomingData = await req.json();
-        const serverApiKey = parseK2ApiKey(process.env.K2_API_KEY);
+        const upstream = resolveIfmConfig(process.env);
 
-        if (!serverApiKey) {
-            return new Response(JSON.stringify({ error: 'Server API Key configuration missing or empty.' }), {
-                status: 500,
-                headers: { 'Content-Type': 'application/json' },
+        if (upstream.baseUrlError) {
+            return jsonResponse(500, {
+                error: upstream.baseUrlError,
+                code: 'invalid_base_url',
             });
         }
 
-        const messages = Array.isArray(incomingData?.messages) ? incomingData.messages : [];
-        if (messages.length === 0) {
-            return new Response(JSON.stringify({ error: 'Request must include a non-empty messages array.' }), {
-                status: 400,
-                headers: { 'Content-Type': 'application/json' },
-            });
+        if (!upstream.apiKey) {
+            return jsonResponse(500, MISSING_API_KEY_BODY);
+        }
+
+        const sanitized = sanitizeChatMessages(incomingData?.messages);
+        if (!sanitized.ok) {
+            return jsonResponse(400, { error: sanitized.error, code: 'invalid_messages' });
         }
 
         const profile = {
@@ -450,52 +515,76 @@ export default async function handler(req) {
             capture_roadmap: Boolean(incomingData.capture_roadmap),
         };
 
-        const personalizedMessages = injectPersonalization(messages, profile);
+        const personalizedMessages = injectPersonalization(sanitized.messages, profile);
+        timeout = createUpstreamTimeout();
 
-        const response = await fetch('https://api.k2think.ai/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                accept: 'application/json',
-                Authorization: `Bearer ${serverApiKey}`,
-            },
-            body: JSON.stringify({
-                model: 'MBZUAI-IFM/K2-Think-v2',
-                messages: personalizedMessages,
-                stream: true,
-            }),
-        });
+        let response;
+        try {
+            response = await fetch(upstream.chatCompletionsUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'text/event-stream',
+                    Authorization: `Bearer ${upstream.apiKey}`,
+                },
+                body: JSON.stringify({
+                    model: upstream.model,
+                    messages: personalizedMessages,
+                    stream: true,
+                    temperature: 1,
+                    top_p: 0.95,
+                }),
+                signal: timeout.signal,
+            });
+        } catch (error) {
+            timeout.cancel();
+            const mapped = publicFetchFailure(error);
+            console.error('[Masar] IFM fetch failed', mapped.body.code, error?.name || 'Error');
+            return jsonResponse(mapped.status, mapped.body);
+        }
 
         if (!response.ok) {
+            timeout.cancel();
             const errText = await response.text();
-            let detail = errText || response.statusText;
-            try {
-                const parsed = JSON.parse(errText);
-                detail = parsed?.error?.message || parsed?.detail || detail;
-            } catch {
-                /* keep raw */
-            }
-            return new Response(JSON.stringify({ error: detail }), {
-                status: response.status,
-                headers: { 'Content-Type': 'application/json' },
+            const mapped = publicUpstreamError(response.status, errText);
+            console.error(
+                '[Masar] IFM upstream rejected the request',
+                mapped.log.status,
+                mapped.log.type,
+                mapped.log.code
+            );
+            return jsonResponse(mapped.status, mapped.body);
+        }
+
+        if (!response.body) {
+            timeout.cancel();
+            return jsonResponse(502, {
+                error: 'The AI service returned an empty response. Please try again.',
+                code: 'empty_upstream',
             });
         }
 
-        const stream = profile.capture_roadmap
-            ? createCapturingStream(response.body, profile)
-            : response.body;
+        let stream = response.body;
+        if (profile.capture_roadmap) stream = createCapturingStream(stream, profile);
+        stream = bindUpstreamTimeout(stream, timeout);
 
         return new Response(stream, {
             headers: {
                 'Content-Type': 'text/event-stream',
-                'Cache-Control': 'no-cache',
+                'Cache-Control': 'no-cache, no-store',
                 Connection: 'keep-alive',
             },
         });
     } catch (error) {
-        return new Response(JSON.stringify({ error: error.message }), {
-            status: 500,
-            headers: { 'Content-Type': 'application/json' },
-        });
+        timeout?.cancel();
+        if (error instanceof SyntaxError) {
+            return jsonResponse(400, {
+                error: 'Request body must be valid JSON.',
+                code: 'invalid_json',
+            });
+        }
+        const mapped = publicFetchFailure(error);
+        console.error('[Masar] chat handler error', mapped.body.code, error?.name || 'Error');
+        return jsonResponse(mapped.status, mapped.body);
     }
 }
