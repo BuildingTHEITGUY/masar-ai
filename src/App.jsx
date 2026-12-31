@@ -27,14 +27,41 @@ function useCompactHeader(breakpoint = 768) {
   return compact;
 }
 
+const IFM_HOME_URL = 'https://ifm.ai/';
+const GITHUB_REPO_URL = 'https://github.com/BuildingTHEITGUY/masar-ai';
+
 const SPONSOR_LOGOS = {
-  k2: { src: '/sponsors/k2-think.png', alt: 'K2 Think', href: 'https://k2think.ai' },
   mbzuai: {
     src: '/sponsors/mbzuai.png',
     alt: 'Mohamed bin Zayed University of Artificial Intelligence',
     href: 'https://mbzuai.ac.ae',
   },
 };
+
+function K2HorizonCredit({ compact = false }) {
+  return (
+    <a
+      href={IFM_HOME_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      title="Institute of Foundation Models"
+      aria-label="K2 Horizon — Institute of Foundation Models"
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: compact ? 'center' : 'flex-start',
+        textDecoration: 'none',
+        fontSize: compact ? '1.05rem' : '1.2rem',
+        fontWeight: 800,
+        letterSpacing: '0.02em',
+        color: 'var(--masar-text-primary)',
+        lineHeight: 1.2,
+      }}
+    >
+      K2 Horizon
+    </a>
+  );
+}
 
 function SponsorLogo({ src, alt, href, maxHeight = 40, maxWidth }) {
   const img = (
@@ -112,13 +139,7 @@ function AppHeader() {
           minWidth: compact ? undefined : '140px',
         }}
       >
-        <SponsorLogo
-          src={SPONSOR_LOGOS.k2.src}
-          alt={SPONSOR_LOGOS.k2.alt}
-          href={SPONSOR_LOGOS.k2.href}
-          maxHeight={compact ? 36 : 40}
-          maxWidth={compact ? 120 : 140}
-        />
+        <K2HorizonCredit compact={compact} />
       </div>
 
       <div
@@ -405,6 +426,38 @@ function InstitutionalFooter() {
         }}
       >
         Masar AI · مسار — Empowering UAE graduates to find their university pathway
+      </p>
+      <p
+        style={{
+          margin: '10px 0 0',
+          fontSize: '0.72rem',
+          color: 'var(--masar-text-muted)',
+          letterSpacing: '0.02em',
+          lineHeight: 1.6,
+        }}
+      >
+        Made with ❤️ in the UAE 🇦🇪
+        <span style={{ color: 'var(--masar-text-dim)' }}> | </span>
+        Powered by{' '}
+        <a
+          href={IFM_HOME_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          title="Institute of Foundation Models"
+          className="masar-footer-link"
+        >
+          K2 Horizon
+        </a>
+        {' · Institute of Foundation Models'}
+        <span style={{ color: 'var(--masar-text-dim)' }}> | </span>
+        <a
+          href={GITHUB_REPO_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="masar-footer-link"
+        >
+          GitHub
+        </a>
       </p>
     </footer>
   );

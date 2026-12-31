@@ -10,7 +10,7 @@
 
 **Beyond Theory. Building Reality.**
 
-*An intelligent academic pathway counselor powered by K2 Think V2's advanced reasoning capabilities*
+*An intelligent academic pathway counselor powered by K2 Horizon's advanced reasoning capabilities*
 
 [🚀 Live Demo](https://read.buildingtheitguy.com) • [📖 Documentation](#-the-problem--core-reasoning-focus) • [🎯 Roadmap](#-roadmap--next-milestone-execution)
 
@@ -20,7 +20,7 @@
 
 ## 🌟 Overview
 
-Masar AI is an intelligent, automated academic pathway counselor built specifically for K-12 high school graduates in the United Arab Emirates. Leveraging the advanced, multi-step long Chain-of-Thought (CoT) reasoning capabilities of the **K2 Think V2** model, Masar AI synthesizes diverse high school curriculums (MoE General/Advanced, CBSE, British, American), **IELTS/TOEFL** English proficiency, subject marks, and individual student passions to output compliant, optimized university degree trajectories and localized career maps.
+Masar AI is an intelligent, automated academic pathway counselor built specifically for K-12 high school graduates in the United Arab Emirates. Leveraging the advanced, multi-step long Chain-of-Thought (CoT) reasoning capabilities of the **K2 Horizon** model from the [Institute of Foundation Models](https://ifm.ai/), Masar AI synthesizes diverse high school curriculums (MoE General/Advanced, CBSE, British, American), **IELTS/TOEFL** English proficiency, subject marks, and individual student passions to output compliant, optimized university degree trajectories and localized career maps.
 
 **Production app:** [read.buildingtheitguy.com](https://read.buildingtheitguy.com)
 
@@ -32,7 +32,7 @@ Masar AI is an intelligent, automated academic pathway counselor built specifica
 graph TB
     A[Student Input] -->|Profile Data| B[React Frontend]
     B -->|Secure Request| C[Vercel Edge Function]
-    C -->|API Call| D[K2 Think V2 Model]
+    C -->|API Call| D[K2 Horizon Model]
     D -->|CoT Reasoning| E[Multi-Step Analysis]
     E -->|Stream Response| C
     C -->|Real-time Updates| B
@@ -74,13 +74,13 @@ Difficulty mapping majors to future sectors like Space Tech, Cyber Security, AI
 </tr>
 </table>
 
-### 💡 Why K2 Think V2?
+### 💡 Why K2 Horizon?
 
 Determining an academic trajectory is not a basic data-lookup or classification task. It requires evaluating sequential dependencies:
 
 > *"If a student has a specific curriculum track, with X score in EmSAT Math, but prefers people-centric data systems over hardware, what paths are viable at CAA-accredited institutions like the University of Dubai?"*
 
-**Masar AI utilizes K2 Think V2's deep reasoning tokens to:**
+**Masar AI utilizes K2 Horizon's deep reasoning tokens to:**
 - ✅ Evaluate multi-variable logic trees sequentially
 - ✅ Filter out unviable options with transparent reasoning
 - ✅ Detail exact programmatic rationale behind choices
@@ -94,7 +94,7 @@ Determining an academic trajectory is not a basic data-lookup or classification 
 sequenceDiagram
     participant S as Student
     participant UI as Masar UI
-    participant K2 as K2 Think V2
+    participant K2 as K2 Horizon
     participant DB as UAE Framework DB
     
     S->>UI: Enter Profile (Stream, IELTS/TOEFL, Interests)
@@ -124,8 +124,8 @@ sequenceDiagram
 |-------|-----------|---------|
 | **Frontend** | React 19 + Vite | Modern UI with automatic optimization via React Compiler |
 | **Deployment** | Vercel (Edge) | Automated CI/CD with global CDN distribution |
-| **Backend** | Serverless Functions | Secure API proxy for K2 Think V2 integration |
-| **AI Engine** | K2 Think V2 | Advanced multi-step Chain-of-Thought reasoning |
+| **Backend** | Serverless Functions | Secure API proxy for K2 Horizon integration |
+| **AI Engine** | K2 Horizon | Advanced multi-step Chain-of-Thought reasoning |
 | **Data Layer** | JSON Knowledge Base | Structured UAE university admission frameworks |
 
 </div>
@@ -139,7 +139,7 @@ masar-ai/
 ├── 📄 vercel.json            # Edge routing + API functions
 ├── 📄 index.html             # Application entry point
 ├── 📂 api/
-│   ├── chat.js               # K2 Think streaming + email/Supabase
+│   ├── chat.js               # K2 Horizon streaming + email/Supabase
 │   └── log-profile.js        # Early profile capture
 ├── 📂 lib/
 │   └── supabaseStudent.js    # Shared Supabase insert helper
@@ -216,7 +216,7 @@ gantt
 - [x] **Phase 1.1** — Core UI intake + Explore wizard (interests, priorities, behavioral sorter)
 - [x] **Phase 1.2** — CI/CD via Vercel + custom domain **[read.buildingtheitguy.com](https://read.buildingtheitguy.com)**
 - [x] **Phase 1.3** — `programs.json` / `universities.json` knowledge base (57+ programs, 26 institutions)
-- [x] **Phase 2.1** — K2 Think V2 API integration (streaming CoT)
+- [x] **Phase 2.1** — K2 Horizon API integration (streaming CoT)
 - [x] **Phase 2.2** — Serverless `/api/chat` + `/api/log-profile` proxy routes
 - [x] **Phase 2.3** — K2 Counselor panel with sanitized roadmap output + follow-up chat
 - [x] **Phase 2.4** — Supabase student logging + Resend email notifications
@@ -236,7 +236,7 @@ gantt
 
 ⬇️
 
-### K2 Think V2 Reasoning Process
+### K2 Horizon Reasoning Process
 *Watch the AI think through complex pathway decisions step-by-step*
 
 ⬇️
@@ -318,7 +318,7 @@ By participating in the MBZUAI K2 Think V2 Hackathon, this project submission ad
 
 ### Third-Party Components
 
-- **K2 Think V2 Model**: Usage subject to MBZUAI API terms and conditions
+- **K2 Horizon Model**: Usage subject to Institute of Foundation Models API terms and conditions
 - **UAE Education Framework Data**: Compiled from publicly available Ministry of Education resources
 - **React, Vite, Vercel**: Used under their respective open-source licenses
 
@@ -407,7 +407,7 @@ This tool provides **guidance and recommendations** based on publicly available 
 
 <div align="center">
 
-**Made with ❤️ in the UAE 🇦🇪 | Powered by K2 Think V2 🚀**
+**Made with ❤️ in the UAE 🇦🇪 | Powered by [K2 Horizon](https://ifm.ai/) · Institute of Foundation Models | [GitHub](https://github.com/BuildingTHEITGUY/masar-ai)**
 
 *Empowering the next generation of Emirati innovators through intelligent academic guidance*
 
